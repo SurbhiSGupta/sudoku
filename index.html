@@ -20,9 +20,9 @@
         if (theme === "light" || theme === "dark") {
           document.documentElement.dataset.theme = theme;
         }
-        // Support pack colors (the game checks the pack is still valid once it loads)
+        // Colors picked on the dress-up screen
         const look = JSON.parse(localStorage.getItem("sudoku-look") || "null");
-        if (localStorage.getItem("sudoku-supporter") && look?.palette && look.palette !== "bodai") {
+        if (look?.palette && look.palette !== "bodai") {
           document.documentElement.dataset.palette = look.palette;
         }
         // Animations switched off in Settings
@@ -234,7 +234,7 @@
         letter-spacing: -0.02em;
       }
 
-      /* Support pack color themes. They swap the lime family only: Frisky stays
+      /* Color themes. They swap the lime family only: Frisky stays
          yellow, and every text pair keeps the same contrast as the default. A
          theme can sit on :root (the whole game) or on one card (a preview). */
       [data-palette="bodai"] {
@@ -945,7 +945,7 @@
         }
       }
 
-      /* Support pack: her outfit and Frisky's look, one of each at a time */
+      /* Dress up: her outfit and Frisky's look, one of each at a time */
       .buddy .wear,
       .buddy .dogwear {
         display: none;
@@ -1020,7 +1020,7 @@
         stroke-width: 1.4;
       }
 
-      /* Support pack tricks: tail chase, roll over, sit up and beg, play dead */
+      /* Frisky's tricks: tail chase, roll over, sit up and beg, play dead */
       .buddy[data-act~="dogspin"] .dog,
       .buddy[data-act~="dogroll"] .dog,
       .buddy[data-act~="dogdead"] .dog {
@@ -3265,19 +3265,19 @@
         margin: 4px 0 0;
       }
 
-      /* Support Bodai: try-on preview, choices, and the one-time purchase */
-      .support-card .support-lead {
+      /* Dress up: preview and choices */
+      .looks-card .looks-lead {
         margin: 6px 0 0;
         text-align: center;
         line-height: 1.45;
       }
 
-      .support-card h3 {
+      .looks-card h3 {
         margin: 16px 0 8px;
         font-size: 15px;
       }
 
-      .support-stage {
+      .looks-stage {
         height: 150px;
         margin: 4px -10px 0;
       }
@@ -3316,7 +3316,7 @@
         box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
       }
 
-      .support-sample {
+      .looks-sample {
         display: inline-grid;
         grid-template-columns: repeat(5, 40px);
         gap: 4px;
@@ -3326,7 +3326,7 @@
         background: var(--board);
       }
 
-      .support-sample span {
+      .looks-sample span {
         display: grid;
         place-items: center;
         height: 40px;
@@ -3335,105 +3335,31 @@
         font-size: 20px;
       }
 
-      .support-sample .s-given {
+      .looks-sample .s-given {
         background: var(--given);
         color: var(--given-ink);
       }
 
-      .support-sample .s-user {
+      .looks-sample .s-user {
         background: var(--user);
         color: var(--user-ink);
       }
 
-      .support-sample .s-same {
+      .looks-sample .s-same {
         background: var(--same);
         color: var(--same-ink);
       }
 
-      .support-sample .s-sel {
+      .looks-sample .s-sel {
         background: var(--sel);
         color: var(--sel-ink);
       }
 
-      .support-sample .s-note {
+      .looks-sample .s-note {
         background: var(--cand);
         color: var(--note-ink);
         font-size: 11px;
         font-weight: 600;
-      }
-
-      .support-buy {
-        margin-top: 22px;
-        text-align: center;
-      }
-
-      .support-buy .btn-primary {
-        width: 100%;
-      }
-
-      .support-buy a.btn-primary {
-        display: block;
-        box-sizing: border-box;
-        padding: 12px 18px;
-        border-radius: 12px;
-        font-weight: 700;
-        text-decoration: none;
-        box-shadow: 0 3px 0 var(--edge);
-      }
-
-      .support-small {
-        margin: 8px 0 0;
-        font-size: 13px;
-        color: var(--muted);
-        text-align: center;
-      }
-
-      .support-thanks {
-        margin: 0;
-        padding: 14px 16px;
-        border-radius: 14px;
-        background: var(--cand);
-        color: var(--ink);
-        text-align: left;
-        line-height: 1.45;
-      }
-
-      .support-msg {
-        min-height: 1.2em;
-        margin: 10px 0 0;
-        font-size: 14px;
-        text-align: center;
-      }
-
-      .support-code {
-        margin-top: 14px;
-      }
-
-      .support-code summary {
-        cursor: pointer;
-        color: var(--muted);
-        font-size: 14px;
-        text-align: center;
-      }
-
-      .code-row {
-        display: flex;
-        gap: 8px;
-        margin-top: 10px;
-      }
-
-      .code-row input {
-        flex: 1;
-        min-width: 0;
-        padding: 10px 12px;
-        font: inherit;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--ink);
-        background: var(--surface);
-        border: 1px solid var(--edge);
-        border-radius: 10px;
       }
 
       .supporter-badge {
@@ -4075,7 +4001,7 @@
       <div class="home-inner">
         <div class="home-head">
           <h1><span class="mark">Bodai Sudoku</span></h1>
-          <button class="supporter-badge" id="supporter-badge" onclick="showSupport()" aria-label="You're a Bodai supporter" hidden>💛</button>
+          <button class="supporter-badge" id="supporter-badge" onclick="showLooks()" aria-label="Thank you, early supporter" hidden>💛</button>
           <button class="icon-btn" onclick="showHelp()" aria-label="Help">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
           </button>
@@ -4269,7 +4195,7 @@
         </div>
 
         <div class="settings-links">
-          <button onclick="toggleSettings(); showSupport()">💛 Support Bodai</button>
+          <button onclick="toggleSettings(); showLooks()">👒 Dress up</button>
           <button onclick="reportBug()">🐞 Report a bug</button>
           <a
             href="https://play.google.com/store/apps/details?id=com.bodaijewels.sudoku"
@@ -4579,7 +4505,7 @@
         </p>
 
         <div class="settings-links">
-          <button onclick="hideHelp(); showSupport()">💛 Support Bodai</button>
+          <button onclick="hideHelp(); showLooks()">👒 Dress up</button>
           <button onclick="hideHelp(); reportBug()">🐞 Report a bug</button>
           <a
             href="https://play.google.com/store/apps/details?id=com.bodaijewels.sudoku"
@@ -4608,14 +4534,14 @@
       </div>
     </div>
 
-    <div class="win-screen" id="support-screen" role="dialog" aria-labelledby="support-title" hidden>
-      <div class="win-card stats-card support-card" id="support-card">
-        <button class="close-btn" onclick="hideSupport()" aria-label="Close">
+    <div class="win-screen" id="looks-screen" role="dialog" aria-labelledby="looks-title" hidden>
+      <div class="win-card stats-card looks-card" id="looks-card">
+        <button class="close-btn" onclick="hideLooks()" aria-label="Close">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
         </button>
-        <h2><span class="mark" id="support-title">Support Bodai</span></h2>
-        <p class="support-lead" id="support-lead"></p>
-        <div class="support-stage" id="buddy-support"></div>
+        <h2><span class="mark" id="looks-title">Dress up</span></h2>
+        <p class="looks-lead">Pick her outfit, Frisky's look and your colors. They show up all over the game.</p>
+        <div class="looks-stage" id="buddy-looks"></div>
 
         <h3>Her outfit</h3>
         <div class="chips" id="outfit-chips" role="group" aria-label="Her outfit"></div>
@@ -4623,24 +4549,13 @@
         <div class="chips" id="dogwear-chips" role="group" aria-label="Frisky's look"></div>
         <h3>Colors</h3>
         <div class="chips" id="palette-chips" role="group" aria-label="Colors"></div>
-        <div class="support-sample" aria-hidden="true">
+        <div class="looks-sample" aria-hidden="true">
           <span class="s-given">4</span><span class="s-user">7</span><span class="s-same">7</span><span class="s-sel">2</span><span class="s-note">1 5 9</span>
         </div>
         <h3>Frisky's tricks</h3>
         <div class="chips">
           <button onclick="watchTricks()">▶ Chase his tail, roll over, beg, play dead</button>
         </div>
-
-        <div class="support-buy" id="support-buy"></div>
-        <p class="support-msg" id="support-msg" aria-live="polite"></p>
-
-        <details class="support-code" id="support-code">
-          <summary>Have a code?</summary>
-          <form class="code-row" onsubmit="redeemCode(event)">
-            <input id="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Code" />
-            <button class="btn-primary" type="submit">Use code</button>
-          </form>
-        </details>
       </div>
     </div>
 
@@ -5072,15 +4987,12 @@
         }
       }
 
-      // ---------- Support Bodai ----------
-      // A one-time pack of extras: her outfits, Frisky's look and tricks, color
-      // themes and a little heart on the home screen. Bought once on Google Play,
-      // or unlocked with a code from Surbhi (friends, family, testers). Every
-      // puzzle and story stays free either way.
-      const PACK_ID = "support_bodai";
+      // ---------- Dress up ----------
+      // Her outfits, Frisky's look and color themes, free for everyone. People who
+      // unlocked these with a code while they were a paid pack keep their heart
+      // on the home screen.
       const SUPPORTER_KEY = "sudoku-supporter";
       const LOOK_KEY = "sudoku-look";
-      const PLAY_LINK = "https://play.google.com/store/apps/details?id=com.bodaijewels.sudoku";
       const OUTFITS = [["none", "None"], ["party", "Party hat"], ["crown", "Crown"], ["beret", "Beret"], ["shades", "Sunglasses"], ["scarf", "Scarf"], ["cape", "Cape"]];
       const DOGWEAR = [["none", "Collar"], ["bandana", "Bandana"], ["bow", "Bow tie"]];
       const PALETTES = [["bodai", "Bodai", "#eeff41"], ["mango", "Mango", "#ffb547"], ["ocean", "Ocean", "#6ee7e0"], ["berry", "Berry", "#ff9fd2"], ["lavender", "Lavender", "#c9b6ff"]];
@@ -5101,73 +5013,56 @@
         } catch (e) {}
       }
 
-      // Bought on Play, or a code that hasn't run out yet
-      function supporterInfo() {
-        const info = readJson(SUPPORTER_KEY);
-        if (!info || (info.until && info.until < dayKey())) return null;
-        return info;
-      }
-
-      const isSupporter = () => !!supporterInfo();
       const savedLook = () => ({ ...DEFAULT_LOOK, ...(readJson(LOOK_KEY) || {}) });
-      const activeLook = () => (isSupporter() ? savedLook() : DEFAULT_LOOK);
 
       function dressBuddy(svg, look) {
         svg.dataset.outfit = look.outfit;
         svg.dataset.dogwear = look.dogwear;
       }
 
-      // Puts the chosen look on every stick figure in the game (not the try-on preview)
+      // Puts the chosen look on every stick figure in the game (the preview dresses itself)
       function applyLook() {
-        const look = activeLook();
+        const look = savedLook();
         document.querySelectorAll("svg.buddy").forEach((svg) => {
-          if (!svg.closest("#support-screen")) dressBuddy(svg, look);
+          if (!svg.closest("#looks-screen")) dressBuddy(svg, look);
         });
         if (look.palette === "bodai") delete document.documentElement.dataset.palette;
         else document.documentElement.dataset.palette = look.palette;
-        document.getElementById("supporter-badge").hidden = !isSupporter();
+        document.getElementById("supporter-badge").hidden = !readJson(SUPPORTER_KEY);
       }
 
-      let supportBuddy;
+      let looksBuddy;
       let trialLook = DEFAULT_LOOK;
-      let packPrice = "$2.99";
-      let buying = false;
 
-      function showSupport() {
+      function showLooks() {
         trialLook = savedLook();
-        document.getElementById("support-screen").hidden = false;
-        if (!supportBuddy) {
-          supportBuddy = new Buddy(document.getElementById("buddy-support"), "-20 -40 280 186");
+        document.getElementById("looks-screen").hidden = false;
+        if (!looksBuddy) {
+          looksBuddy = new Buddy(document.getElementById("buddy-looks"), "-20 -40 280 186");
         }
         restPreview();
-        document.getElementById("support-msg").textContent = "";
-        renderSupport();
-        loadPackPrice();
+        renderChoices();
       }
 
-      function hideSupport() {
-        if (supportBuddy) supportBuddy.stop();
-        document.getElementById("support-screen").hidden = true;
+      function hideLooks() {
+        if (looksBuddy) looksBuddy.stop();
+        document.getElementById("looks-screen").hidden = true;
       }
 
       function restPreview() {
-        supportBuddy.pose({ me: { x: 40 }, dog: { x: 130, flip: -1, show: 1 }, flower: "", arms: "down", face: "happy", move: 0 });
+        looksBuddy.pose({ me: { x: 40 }, dog: { x: 130, flip: -1, show: 1 }, flower: "", arms: "down", face: "happy", move: 0 });
       }
 
       async function watchTricks() {
-        await supportBuddy.play(PACK_TRICK_SCENE);
-        if (!document.getElementById("support-screen").hidden) restPreview();
+        await looksBuddy.play(MORE_TRICKS_SCENE);
+        if (!document.getElementById("looks-screen").hidden) restPreview();
       }
 
-      // Trying something on: supporters get it everywhere at once; everyone
-      // else sees it on the preview, and it's waiting for them if they get the pack
       function pickLook(kind, value) {
         trialLook = { ...trialLook, [kind]: value };
         writeJson(LOOK_KEY, trialLook);
-        if (isSupporter()) {
-          applyLook();
-          saveBackup();
-        }
+        applyLook();
+        saveBackup();
         renderChoices();
       }
 
@@ -5185,170 +5080,8 @@
         chips("outfit-chips", "outfit", OUTFITS);
         chips("dogwear-chips", "dogwear", DOGWEAR);
         chips("palette-chips", "palette", PALETTES);
-        dressBuddy(supportBuddy.svg, trialLook);
-        document.getElementById("support-card").dataset.palette = trialLook.palette;
-      }
-
-      function renderSupport() {
-        const info = supporterInfo();
-        const store = billing();
-        document.getElementById("support-lead").textContent = info
-          ? "Pick her outfit, Frisky's look and your colors. They show up all over the game."
-          : "Bodai Sudoku is free, with no ads. If you enjoy it, this one-time pack says thanks and unlocks a few fun extras. Try them on here.";
-        let buy;
-        if (info) {
-          const until = info.until
-            ? `<p class="support-small">Your code works until ${prettyDay(info.until, { month: "long", day: "numeric", year: "numeric" })}.</p>`
-            : "";
-          buy = `<p class="support-thanks">💛 Thank you! Bodai is made by one person, and your support keeps it free and ad-free for everyone. — Surbhi</p>${until}`;
-        } else if (store) {
-          buy =
-            `<button class="btn-primary" onclick="buyPack()" ${buying ? "disabled" : ""}>Get the pack · ${packPrice}</button>` +
-            `<p class="support-small">Pay once. No subscription, no ads, and every puzzle and story stays free.</p>` +
-            `<button class="link-btn" onclick="restorePack()">Already bought it? Restore</button>`;
-        } else {
-          buy =
-            `<a class="btn-primary" href="${PLAY_LINK}" target="_blank" rel="noopener">Get the pack in the Android app</a>` +
-            `<p class="support-small">Pay once. No subscription, no ads, and every puzzle and story stays free.</p>`;
-        }
-        document.getElementById("support-buy").innerHTML = buy;
-        renderChoices();
-      }
-
-      function supportMessage(text) {
-        document.getElementById("support-msg").textContent = text;
-      }
-
-      function unlockPack(via, until = null) {
-        writeJson(SUPPORTER_KEY, { via, until, since: dayKey() });
-        applyLook();
-        saveBackup();
-        if (!document.getElementById("support-screen").hidden) {
-          renderSupport();
-          if (!motionOff()) supportBuddy.play(PACK_TRICK_SCENE).then(restPreview);
-        }
-      }
-
-      // ---------- Google Play purchase (Android app only) ----------
-      const billing = () => (isNativeApp ? window.Capacitor?.Plugins?.Bodai : null);
-
-      // The real price in the player's currency, once Play tells us
-      async function loadPackPrice() {
-        const store = billing();
-        if (!store || isSupporter()) return;
-        try {
-          const { price } = await store.billingPrice({ productId: PACK_ID });
-          if (price && price !== packPrice) {
-            packPrice = price;
-            renderSupport();
-          }
-        } catch (e) {}
-      }
-
-      async function buyPack() {
-        const store = billing();
-        if (!store || buying) return;
-        buying = true;
-        renderSupport();
-        supportMessage("");
-        try {
-          const { state } = await store.buy({ productId: PACK_ID });
-          if (state === "purchased") unlockPack("play");
-          else if (state === "pending")
-            supportMessage("Your payment is pending. The pack unlocks as soon as Google Play confirms it.");
-        } catch (e) {
-          supportMessage("Google Play couldn't start the purchase. Please try again in a moment.");
-        }
-        buying = false;
-        renderSupport();
-      }
-
-      // Asks Play what this Google account owns: brings the pack back on a new
-      // phone, and takes it away again if a purchase was refunded
-      async function restorePack({ quiet = false } = {}) {
-        const store = billing();
-        if (!store) return;
-        try {
-          const { state } = await store.restore({ productId: PACK_ID });
-          const info = readJson(SUPPORTER_KEY);
-          if (state === "purchased") {
-            if (info?.via !== "play") unlockPack("play");
-            if (!quiet) supportMessage("Your pack is back. Thank you!");
-          } else if (info?.via === "play") {
-            writeJson(SUPPORTER_KEY, null);
-            applyLook();
-            if (!document.getElementById("support-screen").hidden) renderSupport();
-          } else if (!quiet) {
-            supportMessage(
-              state === "pending"
-                ? "Your payment is still pending with Google Play."
-                : "No purchase found on this Google account."
-            );
-          }
-        } catch (e) {
-          if (!quiet) supportMessage("Couldn't reach Google Play. Check your connection and try again.");
-        }
-      }
-
-      // ---------- Codes ----------
-      // 12 letters: 16 bits for the last day it works (days after 1 Jan 2026,
-      // 0 = forever), 12 bits of serial number, then a 32-bit signature. Codes
-      // are made with play-store/tools/make-codes.mjs, which reads this secret.
-      const CODE_SECRET = "v-Z8YUMP8py_KfIJfRS9yoW8";
-      const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-      const CODE_EPOCH = Date.UTC(2026, 0, 1);
-
-      async function codeSignature(days, serial) {
-        const key = await crypto.subtle.importKey(
-          "raw",
-          new TextEncoder().encode(CODE_SECRET),
-          { name: "HMAC", hash: "SHA-256" },
-          false,
-          ["sign"]
-        );
-        const payload = new Uint8Array([days >> 8, days & 255, serial >> 8, serial & 255]);
-        const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, payload));
-        return ((sig[0] << 24) | (sig[1] << 16) | (sig[2] << 8) | sig[3]) >>> 0;
-      }
-
-      // Forgiving about dashes, spaces, case, and O/0 or I/L/1 mix-ups
-      async function readCode(text) {
-        const clean = text.toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
-        if (clean.length !== 12 || !window.crypto?.subtle) return null;
-        let bits = 0n;
-        for (const ch of clean) {
-          const value = CODE_ALPHABET.indexOf(ch);
-          if (value < 0) return null;
-          bits = bits * 32n + BigInt(value);
-        }
-        const days = Number(bits >> 44n);
-        const serial = Number((bits >> 32n) & 0xfffn);
-        if (Number(bits & 0xffffffffn) !== (await codeSignature(days, serial))) return null;
-        const until = days ? new Date(CODE_EPOCH + days * 864e5).toISOString().slice(0, 10) : null;
-        return { until, serial };
-      }
-
-      async function redeemCode(event) {
-        event.preventDefault();
-        const input = document.getElementById("code-input");
-        const code = await readCode(input.value);
-        if (!code) {
-          supportMessage("That code doesn't look right. Check the letters and try again.");
-          return;
-        }
-        if (code.until && code.until < dayKey()) {
-          supportMessage(`That code ended on ${prettyDay(code.until, { month: "long", day: "numeric" })}.`);
-          return;
-        }
-        const info = supporterInfo();
-        if (info && (!info.until || (code.until && code.until <= info.until))) {
-          supportMessage("You already have the pack. Thank you!");
-          return;
-        }
-        input.value = "";
-        document.getElementById("support-code").open = false;
-        unlockPack("code", code.until);
-        supportMessage("Code accepted. Enjoy the extras!");
+        dressBuddy(looksBuddy.svg, trialLook);
+        document.getElementById("looks-card").dataset.palette = trialLook.palette;
       }
 
       // Moves are felt, not heard; the only game sound is the laugh on the win card
@@ -6593,7 +6326,7 @@
         constructor(holder, viewBox, withFlower = false) {
           holder.innerHTML = buddySvg(viewBox, withFlower);
           this.svg = holder.firstElementChild;
-          dressBuddy(this.svg, activeLook());
+          dressBuddy(this.svg, savedLook());
           this.me = this.svg.querySelector(".me-move");
           this.body = this.svg.querySelector(".me-body");
           this.dog = this.svg.querySelector(".dog-move");
@@ -6868,8 +6601,8 @@
         { me: { x: 20 }, dog: { x: 130, flip: -1 }, arms: "up", face: "joy", move: 350, dur: 350 },
         { me: { x: 20 }, dog: { x: 130, flip: -1 }, arms: "up", face: "joy", act: "hop dogflip", dur: 2200 },
       ];
-      // Support pack: Frisky shows off his new tricks while she cheers him on
-      const PACK_TRICK_SCENE = [
+      // Frisky shows off his tricks while she cheers him on
+      const MORE_TRICKS_SCENE = [
         { me: { x: 20 }, dog: { x: 130, flip: -1, show: 1 }, flower: "", arms: "wave", face: "happy", move: 0, dur: 900 },
         { me: { x: 20 }, dog: { x: 130, flip: -1 }, arms: "chin", face: "cur", act: "dogspin", dur: 1700 },
         { me: { x: 20 }, dog: { x: 130, flip: -1 }, arms: "clap", face: "joy", act: "dogroll", dur: 1700 },
@@ -6882,7 +6615,7 @@
         { steps: FETCH_SCENE, loopFrom: 1 },
         { steps: ZOOMIES_SCENE, loopFrom: 1 },
         { steps: TRICK_SCENE, loopFrom: 1 },
-        { steps: PACK_TRICK_SCENE, loopFrom: 1, pack: true },
+        { steps: MORE_TRICKS_SCENE, loopFrom: 1 },
       ];
       const WIN_SCENE_KEY = "sudoku-win-scene";
 
@@ -6892,9 +6625,7 @@
         try {
           last = Number(localStorage.getItem(WIN_SCENE_KEY) ?? -1);
         } catch (e) {}
-        const choices = WIN_SCENES.map((_, i) => i).filter(
-          (i) => i !== last && (!WIN_SCENES[i].pack || isSupporter())
-        );
+        const choices = WIN_SCENES.map((_, i) => i).filter((i) => i !== last);
         const pick = choices[Math.floor(Math.random() * choices.length)];
         try {
           localStorage.setItem(WIN_SCENE_KEY, String(pick));
@@ -10070,9 +9801,6 @@
         saveReminder(loadReminder());
         startBuddies();
         applyLook();
-        restorePack({ quiet: true });
-        // A purchase that was pending finishes while the app is open
-        billing()?.addListener("purchased", () => unlockPack("play"));
         // Every visit starts on the home screen, with today's puzzle up top
         document.getElementById("home-screen").hidden = false;
         game = new SudokuGame();
@@ -10104,10 +9832,10 @@
         App?.addListener("backButton", () => {
           if (!document.getElementById("coach").hidden) return endCoach();
           if (!document.getElementById("wild-screen").hidden) return acceptWild();
-          const dialog = ["tour-screen", "help-screen", "calendar-screen", "stats-screen", "support-screen"].find(
+          const dialog = ["tour-screen", "help-screen", "calendar-screen", "stats-screen", "looks-screen"].find(
             (id) => !document.getElementById(id).hidden
           );
-          if (dialog === "support-screen") hideSupport();
+          if (dialog === "looks-screen") hideLooks();
           else if (dialog) document.getElementById(dialog).hidden = true;
           else if (!document.getElementById("settings-panel").hidden) toggleSettings();
           else if (!homeOpen()) showHome();
@@ -10141,8 +9869,8 @@
       );
 
       document.addEventListener("keydown", (e) => {
-        if (!document.getElementById("support-screen").hidden) {
-          if (e.key === "Escape") hideSupport();
+        if (!document.getElementById("looks-screen").hidden) {
+          if (e.key === "Escape") hideLooks();
           return;
         }
         if (!document.getElementById("wild-screen").hidden) {
@@ -10311,7 +10039,7 @@
       function settingsSnapshot() {
         return {
           theme: getThemeChoice(),
-          palette: activeLook().palette || "bodai",
+          palette: savedLook().palette || "bodai",
           candidates: !!game?.showCandidates,
           number_first: !!game?.numberFirstMode,
           mistake_limit: game?.showMistakes === false ? "hide" : game?.mistakeLimit || 3,
@@ -10320,7 +10048,6 @@
           sound: soundOn,
           animations: motionOn,
           level_choice: savedLevel() || "none",
-          supporter: isSupporter(),
         };
       }
 
@@ -10403,7 +10130,7 @@
       setting("toggleHaptics", () => hapticsOn);
       setting("setMistakeMode", () => (game?.showMistakes === false ? "hide" : game?.mistakeLimit));
       after(window, "pickLook", function ([kind, value]) {
-        track("look_picked", { kind, value, supporter: isSupporter() });
+        track("look_picked", { kind, value });
       });
 
       // Screens and features
@@ -10411,7 +10138,7 @@
         ["showCalendar", "calendar"],
         ["showStats", "stats"],
         ["showHelp", "help"],
-        ["showSupport", "support"],
+        ["showLooks", "dress_up"],
       ]) {
         after(window, name, () => track("screen_viewed", { screen: screenName }));
       }
@@ -10441,10 +10168,6 @@
       document.querySelector("#wild-screen .btn-primary").addEventListener("click", () =>
         track("wild_card_choice", { set: game?.wild?.set, choice: "play" })
       );
-
-      // Support pack
-      after(window, "buyPack", () => track("pack_buy_tapped"));
-      after(window, "unlockPack", ([via]) => track("pack_unlocked", { via }));
 
       document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("stats-toggle").classList.toggle("active", statsOn);
