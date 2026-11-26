@@ -649,10 +649,24 @@
          titles, soft grey that reads like a shadow pressed into the paper */
       :is(.focus-hide, .focus-peek) {
         --fz-ink: color-mix(in srgb, var(--ink) 32%, transparent);
-        --fz-shade: none;
         --fz-dog: color-mix(in srgb, var(--ink) 24%, transparent);
         --fz-dog-lost: color-mix(in srgb, var(--ink) 10%, transparent);
-        --fz-dog-fx: none;
+        --fz-hi: rgba(255, 255, 255, 0.95);
+        --fz-lo: rgba(16, 48, 59, 0.22);
+        --fz-shade: 0 1px 0 var(--fz-hi), 0 -1px 0 var(--fz-lo);
+        --fz-dog-fx: drop-shadow(0 1px 0 var(--fz-hi)) drop-shadow(0 -1px 0 var(--fz-lo));
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) :is(.focus-hide, .focus-peek) {
+          --fz-hi: rgba(255, 255, 255, 0.16);
+          --fz-lo: rgba(0, 0, 0, 0.75);
+        }
+      }
+
+      :root[data-theme="dark"] :is(.focus-hide, .focus-peek) {
+        --fz-hi: rgba(255, 255, 255, 0.16);
+        --fz-lo: rgba(0, 0, 0, 0.75);
       }
 
       :is(.focus-hide, .focus-peek):not(.paused):not(.finished) .stat-item {
