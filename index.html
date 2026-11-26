@@ -625,9 +625,10 @@
         font-weight: 700;
       }
 
-      /* Focus mode: only the board, its buttons and the number pad stay.
-         A tap on empty space brings the rest back faintly; tapping one of
-         them makes it solid again, and the next move hides it all once more. */
+      /* Focus mode: only the board, its buttons and the number pad stay, plus
+         the time, pause and hint as plain text. A tap on empty space brings
+         the rest back faintly; tapping one of them makes it solid again, and
+         the next move hides it all once more. */
       .header,
       .settings-panel,
       .controls,
@@ -635,13 +636,39 @@
         transition: opacity 0.4s ease;
       }
 
-      .focus-hide:not(.paused):not(.finished) > :is(.header, .settings-panel, .controls, .stats) {
+      .focus-hide:not(.paused):not(.finished) > :is(.header, .settings-panel, .controls) {
         opacity: 0;
         pointer-events: none;
       }
 
-      .focus-peek:not(.paused):not(.finished) > :is(.header, .settings-panel, .controls, .stats) {
+      .focus-peek:not(.paused):not(.finished) > :is(.header, .settings-panel, .controls) {
         opacity: 0.3;
+      }
+
+      :is(.focus-hide, .focus-peek):not(.paused):not(.finished) .stat-item {
+        background: none;
+        box-shadow: none;
+      }
+
+      :is(.focus-hide, .focus-peek):not(.paused):not(.finished) .stat-label {
+        color: var(--muted);
+      }
+
+      :is(.focus-hide, .focus-peek):not(.paused):not(.finished) .stat-value {
+        color: var(--ink);
+      }
+
+      /* Dogs only after a first mistake: the ones left a little deeper than the ones lost */
+      :is(.focus-hide, .focus-peek):not(.paused):not(.finished) #mistakes-box[data-used="0"] {
+        visibility: hidden;
+      }
+
+      :is(.focus-hide, .focus-peek):not(.paused):not(.finished) .mdog {
+        opacity: 0.7;
+      }
+
+      :is(.focus-hide, .focus-peek):not(.paused):not(.finished) .mdog.used {
+        opacity: 0.25;
       }
 
       .segmented {
@@ -8341,6 +8368,7 @@
 
         updateMistakes() {
           document.getElementById("mistakes-box").hidden = !this.showMistakes;
+          document.getElementById("mistakes-box").dataset.used = this.mistakes;
           renderDogs(
             document.getElementById("mistakes"),
             this.mistakes,
