@@ -10689,6 +10689,11 @@
           const turns = around(t, cx, cy), near = Math.min(...t.map((p) => Math.hypot(p.x - cx, p.y - cy)));
           return turns > 0.8 && turns < 1.6 && near > cell * 0.06;
         }
+        // Where a number could be written, back-and-forth ink only counts as a
+        // scratch-out if it doesn't also look like a number: a fast 3 or 8 zigzags too
+        function scrubbing(strokes, cell) {
+          return Ink.isScratch(strokes, cell) && Ink.readDigit(strokes)[0].score > 1.85;
+        }
         // Back-and-forth scratching, looser than the reader's own test: a few zigzags are enough
         function scribble(strokes, cell) {
           if (Ink.isScratch(strokes, cell)) return true;
@@ -10730,7 +10735,7 @@
             if (!(b.cx > s.x - slack && b.cx < s.x + s.w + slack && b.cy > s.y - slack && b.cy < s.y + s.h + slack)) commit();
           }
           // Scratching over ink that hasn't been read yet just throws it away
-          if (group && Ink.isScratch([pts], cell)) {
+          if (group && scrubbing([pts], cell)) {
             const g = Ink.box(group.strokes);
             if (b.x < g.x + g.w && g.x < b.x + b.w && b.y < g.y + g.h && g.y < b.y + b.h) {
               group = null;
@@ -10772,7 +10777,7 @@
           // A loop keeps its distance from the number's middle; a scribble or a line runs through it
           const loopy = filled && strokes.length === 1 && around(strokes[0], s.cx, s.cy) > 0.6 && Math.min(...strokes[0].map((p) => Math.hypot(p.x - s.cx, p.y - s.cy))) > cell * 0.08;
           // On an empty square there's nothing to erase, so a loopy 8 is read, never thrown away
-          const scratch = filled ? !circle && !loopy && scribble(strokes, cell) : noted && Ink.isScratch(strokes, cell);
+          const scratch = filled ? !circle && !loopy && scribble(strokes, cell) : noted && scrubbing(strokes, cell);
           if (loopy && !circle) return say("Go all the way around to lock it.");
           // On your own number, any real mark that isn't a circle erases it: a scribble, a line, an X
           const mark = filled && !circle && !fromPad && Math.max(b.w, b.h) > cell * 0.3;
