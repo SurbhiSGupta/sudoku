@@ -1744,6 +1744,123 @@
         }
       }
 
+      /* Apple Pencil: ink while writing, the fixer bubble, the bigger square to
+         write in, and the raised ring on a number circled to lock it */
+      .pen-ink {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .pen-chip {
+        position: absolute;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        max-width: calc(100% - 8px);
+        padding: 5px;
+        background: var(--surface);
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgb(0 0 0 / 0.22);
+      }
+
+      .pen-chip button {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 4px;
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 19px;
+        font-weight: 700;
+      }
+
+      .pen-chip button.top {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: transparent;
+      }
+
+      .pen-chip button.next {
+        border: 2px solid var(--ink);
+      }
+
+      .pen-chip button.tool {
+        color: var(--muted);
+      }
+
+      .pen-chip svg,
+      .pen-pad svg {
+        width: 22px;
+        height: 22px;
+        display: block;
+        margin: auto;
+        fill: currentColor;
+      }
+
+      .pen-pad {
+        position: absolute;
+        z-index: 2;
+        border: 3px dashed var(--ink);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        pointer-events: none;
+      }
+
+      .pen-pad button {
+        position: absolute;
+        top: 6px;
+        left: 6px;
+        min-width: 44px;
+        min-height: 44px;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font-size: 20px;
+        pointer-events: auto;
+      }
+
+      .pen-pad button.close {
+        left: auto;
+        right: 6px;
+      }
+
+      .sudoku-grid .cell.pen-lock::after {
+        content: "";
+        position: absolute;
+        inset: 7%;
+        border: 4px solid transparent;
+        border-radius: 50%;
+        pointer-events: none;
+        box-shadow: -1.5px -1.5px 1px var(--pen-hi), 1.5px 1.5px 2px var(--pen-lo),
+          inset 1.5px 1.5px 2px var(--pen-lo), inset -1.5px -1.5px 1px var(--pen-hi);
+      }
+
+      :root {
+        --pen-hi: rgba(255, 255, 255, 0.95);
+        --pen-lo: rgba(16, 48, 59, 0.32);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --pen-hi: rgba(255, 255, 255, 0.22);
+          --pen-lo: rgba(0, 0, 0, 0.6);
+        }
+      }
+
+      :root[data-theme="dark"] {
+        --pen-hi: rgba(255, 255, 255, 0.22);
+        --pen-lo: rgba(0, 0, 0, 0.6);
+      }
+
       /* Paused: the board blurs away behind a cover so the clock can't be beaten.
          Both ease in and out instead of snapping. */
       .board-wrap {
@@ -4568,6 +4685,7 @@
           <li><b>Number First</b> (Settings): pick a number, then tap or drag across every square it goes in.</li>
           <li><b>Focus Mode</b> (Settings): hides everything but the board and the number pad.</li>
           <li><b>Tap her</b> (the stick figure) for a little story with Frisky.</li>
+          <li><b>Apple Pencil</b>: write a number right in its square. With Notes on, it goes in small. Scribble over your number to erase it, circle it to lock it, or tap it to fix a misread.</li>
         </ul>
 
         <h3>Today's puzzle</h3>
@@ -10260,6 +10378,533 @@
       });
       setInterval(flushStats, 30000);
       document.addEventListener("visibilitychange", () => document.hidden && flushStats(true));
+
+      // Reads handwriting: digits 1-9, a circle, or a scratch-out.
+      // A stroke is an array of {x, y}. Digits are matched as a cloud of points, so
+      // stroke order and direction don't matter; taught samples count as templates.
+      const Ink = (() => {
+        const N = 40;
+        const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+        const pathLength = (s) => s.slice(1).reduce((sum, p, i) => sum + dist(s[i], p), 0);
+
+        function box(strokes) {
+          const all = strokes.flat();
+          const xs = all.map((p) => p.x), ys = all.map((p) => p.y);
+          const x = Math.min(...xs), y = Math.min(...ys);
+          const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+          return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+        }
+
+        function resample(strokes) {
+          const total = strokes.reduce((sum, s) => sum + pathLength(s), 0);
+          if (!total) return null;
+          const step = total / (N - 1);
+          const out = [];
+          let left = 0;
+          for (const s of strokes) {
+            out.push({ ...s[0] });
+            left = 0;
+            for (let i = 1; i < s.length; i++) {
+              let a = s[i - 1];
+              const b = s[i];
+              let d = dist(a, b);
+              while (left + d >= step) {
+                const t = (step - left) / d;
+                a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+                out.push(a);
+                d = dist(a, b);
+                left = 0;
+              }
+              left += d;
+            }
+          }
+          while (out.length < N) out.push({ ...out[out.length - 1] });
+          return out.slice(0, N);
+        }
+
+        // Same size and center for everyone; shape (tall or wide) is kept, a 1 stays thin
+        function normalize(strokes) {
+          const pts = resample(strokes);
+          if (!pts) return null;
+          const b = box([pts]);
+          const size = Math.max(b.w, b.h) || 1;
+          return pts.map((p) => ({ x: (p.x - b.cx) / size, y: (p.y - b.cy) / size }));
+        }
+
+        function cloud(a, b, start, best) {
+          const used = new Uint8Array(N);
+          let sum = 0;
+          for (let k = 0; k < N; k++) {
+            const i = (start + k) % N;
+            let min = Infinity, at = 0;
+            for (let j = 0; j < N; j++) {
+              if (used[j]) continue;
+              const dx = a[i].x - b[j].x, dy = a[i].y - b[j].y;
+              const d = dx * dx + dy * dy;
+              if (d < min) { min = d; at = j; }
+            }
+            used[at] = 1;
+            sum += (1 - k / N) * Math.sqrt(min);
+            if (sum >= best) return best;
+          }
+          return sum;
+        }
+
+        function distance(a, b, best = Infinity) {
+          for (let i = 0; i < N; i += 8) {
+            best = Math.min(best, cloud(a, b, i, best));
+            best = Math.min(best, cloud(b, a, i, best));
+          }
+          return best;
+        }
+
+        // Smooth line through [x, y, x, y, ...]; a "/" splits it at a sharp corner
+        function curve(text) {
+          const out = [];
+          for (const part of text.split("/")) {
+            const n = part.trim().split(/\s+/).map(Number);
+            const p = [];
+            for (let i = 0; i < n.length; i += 2) p.push({ x: n[i], y: n[i + 1] });
+            for (let i = 0; i < p.length - 1; i++) {
+              const [a, b, c, d] = [p[i - 1] || p[i], p[i], p[i + 1], p[i + 2] || p[i + 1]];
+              for (let t = 0; t < 1; t += 0.125) {
+                const f = (k) =>
+                  0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3);
+                out.push({ x: f("x"), y: f("y") });
+              }
+            }
+            out.push(p[p.length - 1]);
+          }
+          return out;
+        }
+
+        // Common ways people write each digit; "|" starts a new stroke
+        const SHAPES = {
+          1: ["50 0 50 100", "25 25 50 0 / 50 0 50 100", "25 22 50 0 / 50 0 50 100 | 20 100 80 100", "58 0 42 100"],
+          2: ["10 22 35 1 70 6 80 30 55 62 10 100 / 10 100 88 100", "12 25 40 0 75 10 72 38 40 72 12 92 22 78 45 88 88 98", "15 15 50 0 80 20 65 55 5 100 / 5 100 85 96"],
+          3: ["12 12 48 0 80 18 70 38 40 47 / 40 47 78 56 85 80 50 100 8 88", "10 2 78 2 / 78 2 42 40 / 42 40 80 52 85 80 48 100 8 88", "15 10 50 2 75 22 45 46 80 62 78 88 45 100 12 92"],
+          4: ["22 0 10 62 / 10 62 92 62 | 72 12 72 100", "65 0 5 68 / 5 68 95 68 | 65 0 65 100", "68 100 68 0 / 68 0 5 66 / 5 66 95 66", "18 2 18 55 / 18 55 80 55 | 80 0 80 100", "65 0 5 65 / 5 65 90 65 | 66 35 62 100"],
+          5: ["80 2 25 2 / 25 2 20 44 / 20 44 55 36 85 60 70 92 35 100 10 88", "25 2 20 44 / 20 44 55 36 85 60 70 92 35 100 10 88 | 25 2 85 2", "82 0 30 4 22 42 60 40 82 66 62 96 15 96"],
+          6: ["70 0 35 25 12 65 30 97 65 96 80 72 58 52 28 58 14 76", "50 0 20 40 12 75 35 100 70 88 70 60 42 52 16 72", "62 2 22 45 18 85 50 100 78 78 55 58 22 74"],
+          7: ["5 2 85 2 / 85 2 35 100", "5 2 85 2 / 85 2 35 100 | 22 50 80 50", "8 20 8 2 / 8 2 85 2 / 85 2 45 100", "5 4 50 0 85 6 60 45 42 100"],
+          8: ["80 18 50 0 18 20 48 46 85 74 50 100 14 78 48 46 78 26 80 18", "50 0 20 22 50 46 80 22 50 0 | 50 46 12 74 50 100 88 74 50 46", "50 46 18 20 50 0 80 20 50 46 14 76 50 100 86 76 50 46"],
+          9: ["82 22 50 0 16 24 45 50 80 24 / 80 24 74 100", "82 22 50 0 16 24 45 50 80 24 / 80 24 80 70 50 100 18 92", "50 50 14 26 46 0 80 22 50 50 | 80 8 76 100", "80 12 45 0 18 28 45 48 78 24 68 65 40 100"],
+        };
+
+        const templates = [];
+        for (const [digit, shapes] of Object.entries(SHAPES)) {
+          for (const shape of shapes) {
+            const strokes = shape.split("|").map(curve);
+            for (const squeeze of digit === "1" ? [1] : [0.65, 0.85, 1.05]) {
+              for (const slant of [-0.12, 0.1, 0.32]) {
+                const bent = strokes.map((s) => s.map((p) => ({ x: p.x * squeeze + (100 - p.y) * slant, y: p.y })));
+                templates.push({ digit: Number(digit), pts: normalize(bent) });
+              }
+            }
+          }
+        }
+
+        let taught = [];
+        const setTaught = (list) => (taught = list);
+
+        // Best guesses, closest first: [{digit, score}]
+        function readDigit(strokes) {
+          const pts = normalize(strokes);
+          if (!pts) return [];
+          const best = {};
+          for (const t of taught.concat(templates)) {
+            const before = best[t.digit] ?? Infinity;
+            best[t.digit] = Math.min(before, distance(pts, t.pts, before));
+          }
+          return Object.entries(best).map(([digit, score]) => ({ digit: Number(digit), score })).sort((a, b) => a.score - b.score);
+        }
+
+        // How many times a stroke turns back on itself, left-right or up-down
+        function reversals(stroke, size) {
+          const count = (k) => {
+            let n = 0, dir = 0, far = stroke[0][k];
+            for (const p of stroke) {
+              const d = p[k] - far;
+              if (dir === 0 ? Math.abs(d) > size : d * dir < -size) { if (dir) n++; dir = Math.sign(d); far = p[k]; }
+              else if (d * dir > 0) far = p[k];
+            }
+            return n;
+          };
+          return Math.max(count("x"), count("y"));
+        }
+
+        // Back and forth at least three times, with far more ink than its box needs
+        function isScratch(strokes, cell) {
+          const stroke = strokes.length === 1 ? strokes[0] : strokes.reduce((a, b) => (pathLength(a) > pathLength(b) ? a : b));
+          const b = box([stroke]);
+          const diag = Math.hypot(b.w, b.h);
+          return diag > cell * 0.35 && reversals(stroke, cell * 0.18) >= 3 && pathLength(stroke) > diag * 3.2;
+        }
+
+        // One closed loop around the middle of a square
+        function isCircle(strokes, cell, cx, cy) {
+          if (strokes.length !== 1) return false;
+          const s = strokes[0];
+          const b = box(strokes);
+          if (Math.min(b.w, b.h) < cell * 0.5 || Math.max(b.w, b.h) > cell * 1.7) return false;
+          if (Math.max(b.w, b.h) > Math.min(b.w, b.h) * 2) return false;
+          if (dist(s[0], s[s.length - 1]) > Math.max(b.w, b.h) * 0.45) return false;
+          // Going around the number's middle once, always at a distance from it
+          let turn = 0;
+          for (let i = 1; i < s.length; i++) {
+            let d = Math.atan2(s[i].y - cy, s[i].x - cx) - Math.atan2(s[i - 1].y - cy, s[i - 1].x - cx);
+            if (d > Math.PI) d -= 2 * Math.PI;
+            if (d < -Math.PI) d += 2 * Math.PI;
+            turn += d;
+          }
+          const near = Math.min(...s.map((p) => Math.hypot(p.x - cx, p.y - cy)));
+          return Math.abs(turn) > 4.9 && Math.abs(turn) < 9.5 && near > cell * 0.15;
+        }
+
+        return { box, normalize, readDigit, isScratch, reversals, isCircle, setTaught, curve, SHAPES, distance };
+      })();
+
+      // Apple Pencil: write numbers straight into the squares. Only a pen draws;
+      // fingers and the mouse work as before. Everything a pen does goes through
+      // the same moves as tapping, so Undo, notes and mistakes behave the same.
+      (function setupPencil() {
+        const wrap = document.querySelector(".board-wrap");
+        const gridEl = document.getElementById("grid");
+        const canvas = document.createElement("canvas");
+        canvas.className = "pen-ink";
+        wrap.append(canvas);
+        const ctx = canvas.getContext("2d");
+        const TAUGHT_KEY = "sudoku-pencil-taught";
+        const WAIT = 650;
+        // Pairs that are easy to mix up are asked about sooner
+        const LOOKALIKES = ["17", "49", "27", "12", "35", "56", "38", "89", "79", "68"];
+        let taught = readJson(TAUGHT_KEY) || [];
+        Ink.setTaught(taught);
+        const wrongReads = [];
+        let live = null, group = null, timer = null, chip = null, pad = null, erased = null, last = null;
+        let locks = new Set(), lockPuzzle = "";
+
+        const playing = () => game && !game.isPaused && !game.isFinished && !game.isOver;
+        const cellEls = () => gridEl.querySelectorAll(".cell");
+        const boxOf = (el) => {
+          const a = wrap.getBoundingClientRect(), r = el.getBoundingClientRect();
+          return { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height, cx: r.left - a.left + r.width / 2, cy: r.top - a.top + r.height / 2 };
+        };
+        const spot = (i) => boxOf(cellEls()[i]);
+        function cellAt(x, y) {
+          let best = 0, d = Infinity;
+          cellEls().forEach((el, i) => {
+            const s = boxOf(el), e = Math.hypot(s.cx - x, s.cy - y);
+            if (e < d) { d = e; best = i; }
+          });
+          return best;
+        }
+        const point = (e) => {
+          const a = wrap.getBoundingClientRect();
+          return { x: e.clientX - a.left, y: e.clientY - a.top };
+        };
+        const say = (text) => text && game.showMessage(text, "success", 2400);
+
+        // Locked squares belong to one puzzle
+        function syncLocks(g = game) {
+          const key = g.solution.flat().join("");
+          if (key !== lockPuzzle) { locks = new Set(); lockPuzzle = key; }
+          locks.forEach((i) => { if (!g.grid[Math.floor(i / 9)][i % 9]) locks.delete(i); });
+        }
+        const showLocks = SudokuGame.prototype.updateDisplay;
+        SudokuGame.prototype.updateDisplay = function () {
+          showLocks.call(this);
+          if (!this.solution || !this.grid) return;
+          syncLocks(this);
+          cellEls().forEach((el, i) => el.classList.toggle("pen-lock", locks.has(i)));
+        };
+
+        function paint() {
+          const dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
+          if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          const strokes = [...(group ? group.strokes : []), ...(live ? [live.pts] : [])];
+          if (!strokes.length) return;
+          ctx.strokeStyle = getComputedStyle(gridEl).getPropertyValue("--user-ink").trim() || "#10303b";
+          ctx.lineWidth = Math.max(2.5, spot(0).w * 0.05);
+          ctx.lineCap = ctx.lineJoin = "round";
+          for (const t of strokes) {
+            ctx.beginPath();
+            t.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+            ctx.stroke();
+          }
+        }
+
+        // A pen on the board never scrolls the page or starts a long press
+        wrap.addEventListener("touchstart", (e) => {
+          if (playing() && [...e.touches].some((t) => t.touchType === "stylus") && !e.target.closest(".pen-chip, .pen-pad button")) e.preventDefault();
+        }, { passive: false });
+        wrap.addEventListener("pointerdown", (e) => {
+          if (e.pointerType !== "pen" || !playing() || e.target.closest(".pen-chip, .pen-pad button, .finish-btn")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          try { wrap.setPointerCapture(e.pointerId); } catch (x) {}
+          closeChip();
+          clearTimeout(timer);
+          live = { id: e.pointerId, pts: [point(e)] };
+        }, true);
+        wrap.addEventListener("pointermove", (e) => {
+          if (!live || e.pointerId !== live.id) return;
+          e.stopPropagation();
+          const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+          for (const c of events.length ? events : [e]) live.pts.push(point(c));
+          paint();
+        }, true);
+        const end = (e) => {
+          if (!live || e.pointerId !== live.id) return;
+          e.stopPropagation();
+          const pts = live.pts;
+          live = null;
+          // The click that follows shouldn't also select a square
+          game.suppressClick = true;
+          setTimeout(() => (game.suppressClick = false), 350);
+          if (e.type === "pointercancel") return paint();
+          addStroke(pts);
+        };
+        wrap.addEventListener("pointerup", end, true);
+        wrap.addEventListener("pointercancel", end, true);
+
+        // How far a stroke goes around a point, in turns (1 = all the way round)
+        function around(t, cx, cy) {
+          let turn = 0;
+          for (let k = 1; k < t.length; k++) {
+            let d = Math.atan2(t[k].y - cy, t[k].x - cx) - Math.atan2(t[k - 1].y - cy, t[k - 1].x - cx);
+            if (d > Math.PI) d -= 2 * Math.PI;
+            if (d < -Math.PI) d += 2 * Math.PI;
+            turn += d;
+          }
+          return Math.abs(turn) / (2 * Math.PI);
+        }
+        // A loop around a number: thin ovals around a 1 and loops bigger than the square count too
+        function ring(strokes, cell, cx, cy) {
+          const t = strokes.length === 1 ? strokes[0] : strokes.reduce((a, b) => (a.length > b.length ? a : b));
+          const b = Ink.box([t]), lo = Math.min(b.w, b.h), hi = Math.max(b.w, b.h);
+          if (lo < cell * 0.3 || hi > cell * 2.8 || hi > lo * 2.6) return false;
+          const turns = around(t, cx, cy), near = Math.min(...t.map((p) => Math.hypot(p.x - cx, p.y - cy)));
+          return turns > 0.8 && turns < 1.6 && near > cell * 0.06;
+        }
+        // Back-and-forth scratching, looser than the reader's own test: a few zigzags are enough
+        function scribble(strokes, cell) {
+          if (Ink.isScratch(strokes, cell)) return true;
+          const b = Ink.box(strokes), diag = Math.hypot(b.w, b.h);
+          const length = strokes.reduce((sum, t) => sum + t.slice(1).reduce((a, p, k) => a + Math.hypot(p.x - t[k].x, p.y - t[k].y), 0), 0);
+          const turns = Math.max(...strokes.map((t) => Ink.reversals(t, cell * 0.12)));
+          return diag > cell * 0.4 && turns >= 2 && length > diag * 2.4;
+        }
+
+        function addStroke(pts) {
+          const b = Ink.box([pts]), cell = spot(0).w;
+          if (pad) {
+            if (!group) group = { cell: Number(pad.dataset.cell), strokes: [], pad: true };
+            group.strokes.push(pts);
+            paint();
+            timer = setTimeout(commit, WAIT);
+            return;
+          }
+          if (group) {
+            const g = Ink.box(group.strokes), gx = g.x + g.w / 2, gy = g.y + g.h / 2;
+            // A loop around the number just written: read the number first, then lock it
+            if (ring([pts], cell, gx, gy) && b.x < gx && gx < b.x + b.w && b.y < gy && gy < b.y + b.h && b.w > g.w && b.h > g.h * 0.9) {
+              const i = group.cell;
+              commit();
+              if (game.grid[Math.floor(i / 9)][i % 9]) { group = { cell: i, strokes: [pts] }; commit(); }
+              return;
+            }
+            // Part of the same number if it mostly sits in the same square
+            const s = spot(group.cell), slack = cell * 0.28;
+            if (!(b.cx > s.x - slack && b.cx < s.x + s.w + slack && b.cy > s.y - slack && b.cy < s.y + s.h + slack)) commit();
+          }
+          // Scratching over ink that hasn't been read yet just throws it away
+          if (group && Ink.isScratch([pts], cell)) {
+            const g = Ink.box(group.strokes);
+            if (b.x < g.x + g.w && g.x < b.x + b.w && b.y < g.y + g.h && g.y < b.y + b.h) {
+              group = null;
+              paint();
+              return;
+            }
+          }
+          if (!group) group = { cell: cellAt(b.cx, b.cy), strokes: [] };
+          group.strokes.push(pts);
+          paint();
+          timer = setTimeout(commit, WAIT);
+        }
+
+        function commit() {
+          clearTimeout(timer);
+          if (!group || live) return;
+          const { cell: i, strokes, pad: fromPad } = group;
+          group = null;
+          const s = fromPad ? boxOf(pad) : spot(i), cell = s.w, b = Ink.box(strokes);
+          if (fromPad) closePad();
+          paint();
+          if (!playing()) return;
+          const row = Math.floor(i / 9), col = i % 9;
+          // A tap: on your own number it opens the fixer, anywhere else it selects as usual
+          if (!fromPad && Math.max(b.w, b.h) < cell * 0.12) {
+            if (game.grid[row][col] && !game.givens[row][col]) return openChip(i);
+            game.suppressClick = false;
+            game.handleTap(i);
+            game.suppressClick = true;
+            setTimeout(() => (game.suppressClick = false), 350);
+            return;
+          }
+          syncLocks();
+          const given = game.givens[row][col], filled = !!game.grid[row][col] && !given;
+          const noted = !game.grid[row][col] && game.notes[row][col].length > 0;
+          // More scratching right after an erase is part of the same scratch
+          if (!fromPad && erased && erased.i === i && performance.now() - erased.at < 2500) { erased.at = performance.now(); return; }
+          const circle = filled && (Ink.isCircle(strokes, cell, s.cx, s.cy) || ring(strokes, cell, s.cx, s.cy));
+          // A loop keeps its distance from the number's middle; a scribble or a line runs through it
+          const loopy = filled && strokes.length === 1 && around(strokes[0], s.cx, s.cy) > 0.6 && Math.min(...strokes[0].map((p) => Math.hypot(p.x - s.cx, p.y - s.cy))) > cell * 0.08;
+          const scratch = filled ? !circle && !loopy && scribble(strokes, cell) : Ink.isScratch(strokes, cell);
+          if (scratch && !filled && !noted) return;
+          if (loopy && !circle) return say("Go all the way around to lock it.");
+          // On your own number, any real mark that isn't a circle erases it: a scribble, a line, an X
+          const mark = filled && !circle && !fromPad && Math.max(b.w, b.h) > cell * 0.3;
+          if ((scratch || mark) && locks.has(i)) return say("Circled numbers are locked. Circle it again to unlock it.");
+          if ((scratch || mark) && (filled || noted)) {
+            game.clearCellAt(row, col);
+            erased = { i, at: performance.now() };
+            if (last && last.i === i) last = null;
+            return;
+          }
+          if (circle) {
+            if (locks.has(i)) locks.delete(i); else locks.add(i);
+            haptic("tap");
+            game.updateDisplay();
+            return say(locks.has(i) ? "Locked. Circle it again to unlock it." : "Unlocked.");
+          }
+          if (given) return say("That number came with the puzzle.");
+          if (filled && !fromPad) return say("Tap your number to change it, or scribble over it to erase it.");
+          if (locks.has(i)) return say("Circled numbers are locked. Circle it again to unlock it.");
+          const guesses = Ink.readDigit(strokes);
+          if (!guesses[0] || guesses[0].score > 2.4) return say("That didn't look like a number. Try it again.");
+          const asNote = !game.grid[row][col] && (game.notesMode || game.noteOnce === i);
+          // Not sure what it says: ask first, and nothing goes in until you pick
+          if (unsure(guesses)) return openChip(i, { strokes, guesses, asNote });
+          put(i, guesses[0].digit, asNote, strokes, guesses.map((g) => g.digit));
+        }
+
+        function unsure([a, b]) {
+          if (!b) return false;
+          const mixed = wrongReads.includes(`${b.digit}${a.digit}`);
+          const alike = LOOKALIKES.includes([a.digit, b.digit].sort().join(""));
+          return a.score / b.score > (mixed ? 0.5 : alike ? 0.6 : 0.72) || a.score > 1.5;
+        }
+
+        function put(i, d, asNote, strokes, order) {
+          const row = Math.floor(i / 9), col = i % 9;
+          if (asNote) {
+            if (game.noteOnce === i) game.noteOnce = null;
+            if (!game.shownNotes(row, col).includes(d)) game.toggleNote(row, col, d);
+            last = null;
+            return;
+          }
+          const before = game.mistakes;
+          game.selectedCell = { row, col, index: i };
+          game.placeNumber(row, col, d);
+          last = { i, d, strokes, order, counted: game.mistakes > before };
+        }
+
+        // Your own samples, newest eight of each number, sit beside the built-in shapes
+        function learn(d, strokes) {
+          const pts = strokes && Ink.normalize(strokes);
+          if (!pts) return;
+          taught.push({ digit: d, pts: pts.map((p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) })) });
+          const mine = taught.filter((t) => t.digit === d);
+          if (mine.length > 8) taught.splice(taught.indexOf(mine[0]), 1);
+          Ink.setTaught(taught);
+          writeJson(TAUGHT_KEY, taught);
+        }
+
+        // A little bubble beside the square: delete, 1 to 9 in order with the
+        // best guess highlighted, and a bigger square to write it again
+        const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.5v-8zm2.5 0v8H14v-8z"/></svg>';
+        function closeChip() { if (chip) chip.remove(); chip = null; }
+        function openChip(i, pending) {
+          closeChip();
+          const row = Math.floor(i / 9), col = i % 9, s = spot(i);
+          const mine = last && last.i === i && game.grid[row][col] === last.d ? last : null;
+          const order = pending ? pending.guesses.map((g) => g.digit) : mine ? mine.order : [game.grid[row][col]];
+          chip = document.createElement("div");
+          chip.className = "pen-chip";
+          const button = (html, name, act, cls = "") => {
+            const x = document.createElement("button");
+            x.innerHTML = html;
+            x.className = cls;
+            x.setAttribute("aria-label", name);
+            x.onclick = (e) => { e.stopPropagation(); act(); };
+            chip.append(x);
+          };
+          button(TRASH, pending ? "Leave it out" : "Delete it", () => {
+            closeChip();
+            if (!pending) { game.clearCellAt(row, col); last = null; }
+          }, "tool");
+          for (let d = 1; d <= 9; d++) {
+            button(d, "It's a " + d, () => {
+              closeChip();
+              if (pending) {
+                if (d !== order[0]) wrongReads.push(`${d}${order[0]}`);
+                learn(d, pending.strokes);
+                return put(i, d, pending.asNote, pending.strokes, order);
+              }
+              if (d === game.grid[row][col]) return;
+              if (mine) {
+                wrongReads.push(`${d}${mine.d}`);
+                learn(d, mine.strokes);
+                // Fixed right away and it was a close second: a misread, not a mistake
+                if (mine.counted && order.slice(1, 4).includes(d)) {
+                  game.mistakes = Math.max(0, game.mistakes - 1);
+                  game.updateMistakes();
+                }
+              }
+              last = null;
+              game.selectedCell = { row, col, index: i };
+              game.placeNumber(row, col, d);
+            }, d === order[0] ? "top" : d === order[1] ? "next" : "");
+          }
+          if (!pending) button("✎", "Write it again, bigger", () => openPad(i), "tool");
+          wrap.append(chip);
+          const w = chip.offsetWidth, h = chip.offsetHeight, W = wrap.clientWidth;
+          chip.style.left = Math.max(4, Math.min(W - w - 4, s.cx - w / 2)) + "px";
+          chip.style.top = (s.y > h + 12 ? s.y - h - 6 : s.y + s.h + 6) + "px";
+          if (pending) say(`${order[0]} or ${order[1]}?`);
+        }
+
+        // A bigger square over the board; what you write there goes in square i
+        function openPad(i) {
+          closeChip();
+          closePad();
+          const s = spot(i), size = Math.min(wrap.clientWidth * 0.5, s.w * 3.4);
+          pad = document.createElement("div");
+          pad.className = "pen-pad";
+          pad.dataset.cell = i;
+          pad.style.width = pad.style.height = size + "px";
+          pad.style.left = Math.max(6, Math.min(wrap.clientWidth - size - 6, s.cx - size / 2)) + "px";
+          pad.style.top = Math.max(6, Math.min(wrap.clientHeight - size - 6, s.cy - size / 2)) + "px";
+          const clear = document.createElement("button");
+          clear.innerHTML = TRASH;
+          clear.setAttribute("aria-label", "Clear what I wrote here");
+          clear.onclick = () => { group = null; clearTimeout(timer); paint(); };
+          const close = document.createElement("button");
+          close.className = "close";
+          close.textContent = "✕";
+          close.setAttribute("aria-label", "Close");
+          close.onclick = () => { group = null; closePad(); paint(); };
+          pad.append(clear, close);
+          wrap.append(pad);
+        }
+        function closePad() { if (pad) pad.remove(); pad = null; }
+      })();
     </script>
   </body>
 </html>
