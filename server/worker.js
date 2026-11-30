@@ -4,7 +4,13 @@
 // No names or accounts: a solve is a random device ID, a level and a time.
 
 const GAMES = new Set(["bodai-sudoku"]);
-const ORIGINS = new Set(["https://sudoku.bodaijewels.com", "https://localhost", "http://127.0.0.1:8765"]);
+// The apps load from https://localhost (Android) and capacitor://localhost (iPhone, iPad)
+const ORIGINS = new Set([
+  "https://sudoku.bodaijewels.com",
+  "https://localhost",
+  "capacitor://localhost",
+  "http://127.0.0.1:8765",
+]);
 
 function cors(request) {
   const origin = request.headers.get("Origin") || "";
