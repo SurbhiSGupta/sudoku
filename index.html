@@ -562,6 +562,20 @@
         font-weight: 600;
       }
 
+      .stats-delete {
+        margin: -8px 0 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .stats-delete[hidden] {
+        display: none;
+      }
+
+      .stats-delete a {
+        color: inherit;
+      }
+
       .toggle-container input[type="time"] {
         margin-left: auto;
         font: inherit;
@@ -4351,6 +4365,9 @@
             <div class="toggle-slider"></div>
           </div>
         </div>
+        <p class="stats-delete" id="stats-delete" hidden>
+          <a id="stats-delete-link" target="_top">Ask to delete what's been sent</a>
+        </p>
 
         <div class="toggle-container" id="reminder-row" hidden>
           <span class="toggle-label">Daily reminder</span>
@@ -4780,6 +4797,7 @@
       function toggleSettings() {
         const panel = document.getElementById("settings-panel");
         panel.hidden = !panel.hidden;
+        if (!panel.hidden) showStatsDelete();
         document
           .getElementById("settings-btn")
           .setAttribute("aria-expanded", String(!panel.hidden));
@@ -10175,6 +10193,18 @@
         return id;
       }
 
+      // Once anything has been sent, offer an email that asks for it to be
+      // deleted. The random ID is the only way to find this device's stats.
+      function showStatsDelete() {
+        const id = readJson(STATS.id);
+        document.getElementById("stats-delete").hidden = !id;
+        if (!id) return;
+        const subject = "Please delete my Bodai play stats";
+        const body = `Please delete the play stats sent from this device.\n\nStats ID: ${id}`;
+        document.getElementById("stats-delete-link").href =
+          `mailto:${BUG_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+
       function deviceType() {
         const w = Math.min(screen.width, screen.height);
         return /Mobi|Android|iPhone/i.test(navigator.userAgent) ? (w >= 600 ? "Tablet" : "Mobile") : "Desktop";
@@ -10370,6 +10400,7 @@
 
       document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("stats-toggle").classList.toggle("active", statsOn);
+        showStatsDelete();
         // The app knows the phone's maker, model and app version
         const info = await window.Capacitor?.Plugins?.Bodai?.deviceInfo?.().catch(() => null);
         if (info) statsDevice = { device_model: info.model, os_version: info.android, app_version: info.appVersion };
